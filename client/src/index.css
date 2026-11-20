@@ -1,1 +1,8 @@
 @import "tailwindcss";
+
+
+:root {
+  --primary: #faf8f5;
+  --card: #262626;
+  --secondary: #231e1a;
+}
