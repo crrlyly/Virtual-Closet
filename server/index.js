@@ -6,11 +6,11 @@ import { createClient } from "redis";
 import { RedisStore } from "connect-redis";
 
 import chatRoutes from "./routes/chatRoutes.js";
-import authRoutes from "./routes/authRoutes.js"
+import authRoutes from "./routes/authRoutes.js";
+import outfitRoutes from "./routes/outfitRoutes.js";
 
-const app = express()
+const app = express();
 const PORT = process.env.PORT || 3000;
-
 
 const redisClient = createClient({
   url: process.env.REDIS_URL,
@@ -36,7 +36,6 @@ const redisStore = new RedisStore({
   client: redisClient,
   prefix: "closet:",
 });
-
 
 app.use(
   cors({
@@ -69,7 +68,7 @@ app.use(
 
 app.use("/api/chat", chatRoutes);
 app.use("/api/auth", authRoutes);
-
+app.use("/api/search", outfitRoutes);
 
 app.get("/", (req, res) => {
   res.send("Portfolio API is running!");
@@ -78,6 +77,3 @@ app.get("/", (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
-
-
-

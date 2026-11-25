@@ -1,4 +1,6 @@
-import sharp from "sharp";  //resizes my image
+import sharp from "sharp"; //resizes my image
+import { uploadImage } from "../services/imageService.js";
+import db from "../config/db.js";
 
 const categories = {
   shirt: [
@@ -121,6 +123,14 @@ export async function getClothingInfo(req, res) {
     // console.log("Content-Type:", req.headers["content-type"]);
     // console.log("Body received:", !!req.body);
 
+    const uid = req.session?.userId;
+
+    if(!uid){
+      return res.status(401).json({
+        error: "Unauthorized"
+      })
+    }
+
     const { image } = req.body ?? {};
 
     if (typeof image !== "string" || !image) {
@@ -231,7 +241,6 @@ export async function getClothingInfo(req, res) {
       outputTokens: data.eval_count,
     });
 
-    // const clothingInfo = JSON.parse(data.message.content);
 
     console.log("AI CONTENT:", JSON.stringify(data.message?.content));
     console.log("AI THINKING:", data.message?.thinking);
@@ -263,7 +272,6 @@ export async function getClothingInfo(req, res) {
     const { category, subcategory } = clothingInfo;
 
     if (
-      category !== "unknown" &&
       (!Object.hasOwn(categories, category) ||
         !categories[category].includes(subcategory))
     ) {
@@ -280,7 +288,41 @@ export async function getClothingInfo(req, res) {
     console.log("Output tokens:", data.eval_count);
     console.log("Actual model:", data.model);
 
-    return res.json(clothingInfo);
+    const { imageUrl, imagePublicId } = await uploadImage(
+      `data:image/jpeg;base64,${optimizedImage}`,
+    );
+
+    //add into database
+    const [result] = await db.execute(
+      `
+      INSERT INTO clothing (
+        category,
+        subcategory,
+        styles,
+        colors,
+        pattern,
+        fit,
+        sleeveLength,
+        uid,
+        imageUrl,
+        imagePublicId
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        clothingInfo.category, clothingInfo.subcategory, JSON.stringify(clothingInfo.styles),
+        JSON.stringify(clothingInfo.colors), clothingInfo.pattern, clothingInfo.fit, clothingInfo.sleeveLength,
+        uid, imageUrl, imagePublicId
+      ],
+    );
+
+    return res.status(201).json({
+      cid: result.insertId,
+      ...clothingInfo,
+      imageUrl, 
+      imagePublicId,
+    });
+
   } catch (error) {
     console.error("Clothing classification error:", error);
 
