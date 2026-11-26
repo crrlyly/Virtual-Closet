@@ -16,6 +16,7 @@ export async function callOllama(messages, tools = []) {
       keep_alive: "30m",
       options: {
         temperature: 0,
+        num_predict: 150,
       },
     }),
   });

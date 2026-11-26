@@ -1,7 +1,8 @@
-import { outfitPrompt } from "../prompts/outputPrompt.js";
+import { outfitPrompt } from "../prompts/outfitPrompt.js";
 import { callOllama } from "../services/ollamaService.js";
 import { searchClothing } from "../tools/clothingTools.js";
 import { executeTool } from "../tools/toolRegistry.js";
+import { tools } from "../tools/toolDefinition.js";
 
 export async function testSearchClothing(req, res) {
   try {

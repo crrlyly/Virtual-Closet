@@ -12,7 +12,7 @@ export async function executeTool(name, args, uid) {
     throw new Error(`Unknown tool: ${name}`);
   }
 
-  const tool = toolRegistry([name]);
+  const tool = toolRegistry[name];
 
   return await tool(uid, args);
 }

@@ -1,122 +1,8 @@
 import sharp from "sharp"; //resizes my image
 import { uploadImage } from "../services/imageService.js";
 import db from "../config/db.js";
+import { systemPrompt } from "../prompts/classificationPrompt.js";
 
-const categories = {
-  shirt: [
-    "tank-top",
-    "sleeveless",
-    "henley",
-    "polo",
-    "athletic-jersey",
-    "crewneck",
-    "vneck",
-    "sweater",
-    "hoodie",
-    "long-sleeve",
-    "baby-doll",
-    "corset",
-    "milkmaid",
-    "turtle-neck",
-  ],
-  skirt: ["tube", "a-line", "mini", "layered", "maxi", "ruffled", "pencil"],
-  shorts: [
-    "denim",
-    "lace",
-    "boyfriend",
-    "cargo",
-    "bloomer",
-    "skort",
-    "boxer",
-    "gym",
-    "bike",
-  ],
-  pants: ["jeans", "sweatpants", "leggings", "flared", "cargo", "trousers"],
-  socks: ["regular"],
-  shoes: [
-    "sneakers",
-    "formal",
-    "loafers",
-    "sandals",
-    "slippers",
-    "boots",
-    "high-heels",
-    "ballet",
-    "crocs",
-    "wedges",
-  ],
-  dress: [
-    "gown",
-    "maxi",
-    "mini",
-    "body-con",
-    "cocktail",
-    "shift",
-    "wrap",
-    "halter",
-    "slip",
-    "sun",
-    "lace",
-  ],
-  jacket: [
-    "flannel",
-    "denim",
-    "leather",
-    "puffer",
-    "windbreaker",
-    "rain",
-    "fleece",
-    "blazer",
-    "trench",
-    "wool",
-    "cardigan",
-  ],
-  stockings: ["sheer", "fishnet"],
-  jumpsuit: ["regular"],
-};
-
-const systemPrompt = `
-Classify the main clothing item in the image.
-
-Allowed categories and subcategories:
-${JSON.stringify(categories)}
-
-Styles: Casual, Comfy, Business Casual, Business,
-Formal, Date night, Travel, Athletic.
-
-Colors: white, black, red, yellow, pink, purple,
-green, blue, orange, brown, gray, teal.
-
-Patterns: solid, stripes, dots, checkers, plaid,
-floral, graphic, animal-print, geometric,
-camouflage, abstract, lace, unknown.
-
-Fit: oversized, regular, slim, form-fitting,
-relaxed, unknown.
-
-Sleeve length: sleeveless, short-sleeve,
-three-quarter, long-sleeve, not-applicable, unknown.
-
-Choose the closest valid labels based on visible evidence.
-Use unknown only when identification is not possible.
-Return only JSON with these keys:
-category, subcategory, styles, colors, pattern,
-fit, sleeveLength.
-
-styles and colors must be arrays.
-All other values must be strings.
-
-Example output:
-{
-  "category": "dress",
-  "subcategory": "cocktail",
-  "styles": ["Formal", "Date night"],
-  "colors": ["red"],
-  "pattern": "solid",
-  "fit": "regular",
-  "sleeveLength": "sleeveless"
-}
-`;
 
 export async function getClothingInfo(req, res) {
   try {
@@ -125,10 +11,10 @@ export async function getClothingInfo(req, res) {
 
     const uid = req.session?.userId;
 
-    if(!uid){
+    if (!uid) {
       return res.status(401).json({
-        error: "Unauthorized"
-      })
+        error: "Unauthorized",
+      });
     }
 
     const { image } = req.body ?? {};
@@ -159,6 +45,19 @@ export async function getClothingInfo(req, res) {
     const optimizedImage = resizedBuffer.toString("base64");
 
     console.time("Ollama request");
+
+    const messages = [
+      {
+        role: "system",
+        content: systemPrompt,
+      },
+      {
+        role: "user",
+        content:
+          "Analyze this clothing item and return its classification based off the system rules.",
+        images: [optimizedImage],
+      },
+    ];
 
     const ollamaResponse = await fetch(`${process.env.OLLAMA_URL}/api/chat`, {
       method: "POST",
@@ -203,18 +102,7 @@ export async function getClothingInfo(req, res) {
           temperature: 0,
           num_predict: 150,
         },
-        messages: [
-          {
-            role: "system",
-            content: systemPrompt,
-          },
-          {
-            role: "user",
-            content:
-              "Analyze this clothing item and return its classification based off the system rules.",
-            images: [optimizedImage],
-          },
-        ],
+        messages: messages,
       }),
     });
 
@@ -240,7 +128,6 @@ export async function getClothingInfo(req, res) {
       promptTokens: data.prompt_eval_count,
       outputTokens: data.eval_count,
     });
-
 
     console.log("AI CONTENT:", JSON.stringify(data.message?.content));
     console.log("AI THINKING:", data.message?.thinking);
@@ -272,8 +159,8 @@ export async function getClothingInfo(req, res) {
     const { category, subcategory } = clothingInfo;
 
     if (
-      (!Object.hasOwn(categories, category) ||
-        !categories[category].includes(subcategory))
+      !Object.hasOwn(categories, category) ||
+      !categories[category].includes(subcategory)
     ) {
       return res.status(422).json({
         error: "AI returned an invalid clothing classification.",
@@ -310,19 +197,25 @@ export async function getClothingInfo(req, res) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
-        clothingInfo.category, clothingInfo.subcategory, JSON.stringify(clothingInfo.styles),
-        JSON.stringify(clothingInfo.colors), clothingInfo.pattern, clothingInfo.fit, clothingInfo.sleeveLength,
-        uid, imageUrl, imagePublicId
+        clothingInfo.category,
+        clothingInfo.subcategory,
+        JSON.stringify(clothingInfo.styles),
+        JSON.stringify(clothingInfo.colors),
+        clothingInfo.pattern,
+        clothingInfo.fit,
+        clothingInfo.sleeveLength,
+        uid,
+        imageUrl,
+        imagePublicId,
       ],
     );
 
     return res.status(201).json({
       cid: result.insertId,
       ...clothingInfo,
-      imageUrl, 
+      imageUrl,
       imagePublicId,
     });
-
   } catch (error) {
     console.error("Clothing classification error:", error);
 
