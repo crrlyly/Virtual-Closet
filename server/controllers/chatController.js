@@ -9,6 +9,7 @@ export async function getClothingInfo(req, res) {
     // console.log("Content-Type:", req.headers["content-type"]);
     // console.log("Body received:", !!req.body);
 
+    // Authenticate User
     const uid = req.session?.userId;
 
     if (!uid) {
@@ -17,6 +18,7 @@ export async function getClothingInfo(req, res) {
       });
     }
 
+    // get image from body
     const { image } = req.body ?? {};
 
     if (typeof image !== "string" || !image) {
@@ -32,6 +34,7 @@ export async function getClothingInfo(req, res) {
 
     const imageBuffer = Buffer.from(base64Image, "base64");
 
+    // resize image to optimize
     const resizedBuffer = await sharp(imageBuffer)
       .resize({
         width: 768,
@@ -44,8 +47,10 @@ export async function getClothingInfo(req, res) {
 
     const optimizedImage = resizedBuffer.toString("base64");
 
+    //track ollama request time
     console.time("Ollama request");
 
+    //set messages for system and user.
     const messages = [
       {
         role: "system",
@@ -216,6 +221,7 @@ export async function getClothingInfo(req, res) {
       imageUrl,
       imagePublicId,
     });
+    
   } catch (error) {
     console.error("Clothing classification error:", error);
 

@@ -1,13 +1,34 @@
 // Describe available tools to the AI
 
-
 export const tools = [
+  {
+    type: "function",
+    function: {
+      name: "getWeather",
+      description:
+        "Retrieves information about the weather for a specific date at the user's current location.",
+      parameters: {
+        type: "object",
+        properties: {
+          date: {
+            type: "string",
+            description: "The requested date in YYYY-MM-DD format.",
+          },
+        },
+        required: ["date"],
+        additionalProperties: false,
+      },
+    },
+  },
   {
     type: "function",
     function: {
       name: "searchClothing",
       description:
-        "Search the authenticated user's wardrobe for clothing items that match the provided filters. All filters are optional.",
+        "Search the authenticated user's wardrobe. All filters " +
+        "are optional. Start with minimal filters. If no items " +
+        "are found, remove filters to broaden the search. " +
+        "Do not invent user preferences.",
       parameters: {
         type: "object",
         properties: {
@@ -64,38 +85,38 @@ export const tools = [
               "gray",
               "teal",
             ],
-            description: "Match at least one of these colors."
+            description: "Match at least one of these colors.",
           },
-          excludeColors:{
+          excludeColors: {
             type: "array",
             items: {
-                type: "string"
+              type: "string",
             },
-            description: "Exclude items containing any of these colors."
+            description: "Exclude items containing any of these colors.",
           },
           patterns: {
             type: "string",
           },
           fit: {
-            type: "string"
+            type: "string",
           },
           sleeveLength: {
-            type: "string"
+            type: "string",
           },
           limit: {
             type: "integer",
             minimum: 1,
             maximum: 20,
-            description: "Maximum number of clothing items to return."
+            description: "Maximum number of clothing items to return.",
           },
           offset: {
             type: "integer",
             minimum: 0,
-            description: "Number of results to skip for pagination."
-          }
+            description: "Number of results to skip for pagination.",
+          },
         },
         required: [],
-        additionalProperties: false
+        additionalProperties: false,
       },
     },
   },

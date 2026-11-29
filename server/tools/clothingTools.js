@@ -1,7 +1,6 @@
 // Actual functions that query MySql
 import db from "../config/db.js";
 
-
 export async function searchClothing(uid, filters = {}) {
   const {
     category,
@@ -73,4 +72,80 @@ export async function searchClothing(uid, filters = {}) {
   const [rows] = await db.execute(query, params);
 
   return rows;
+}
+
+export async function getWeather(location, { date }) {
+  const { latitude, longitude } = location;
+
+  const headers = {
+    "User-Agent": "VirtualClosetApp/1.0 (your-email@example.com)",
+    Accept: "application/geo+json",
+  };
+
+  const response = await fetch(
+    `https://api.weather.gov/points/${latitude.toFixed(4)},${longitude.toFixed(4)}`,
+    {
+      headers,
+      signal: AbortSignal.timeout(10000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Location request failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+
+  const forecastUrl = data.properties?.forecastHourly;
+
+  if (!forecastUrl) {
+    throw new Error("Forecast URL not found.");
+  }
+
+  const forecastResponse = await fetch(forecastUrl, {
+    headers,
+    signal: AbortSignal.timeout(10000),
+  });
+
+  if (!forecastResponse.ok) {
+    throw new Error(`Weather request failed: ${forecastResponse.status}`);
+  }
+
+  const forecastData = await forecastResponse.json();
+
+  const periods = forecastData.properties.periods.filter((period) =>
+    period.startTime.startsWith(date),
+  );
+
+  if (periods.length === 0) {
+    return {
+      error: "Weather forecast unavailable for the requested date.",
+      date,
+    };
+  }
+
+  const minTemp = periods.reduce((a, period) => {
+    return Math.min(a, period.temperature);
+  }, Infinity);
+
+  const maxTemp = periods.reduce((a, period) => {
+    return Math.max(a, period.temperature);
+  }, -Infinity);
+
+  const maxPrecipitation = periods.reduce((a, period) => {
+    return Math.max(a, period.probabilityOfPrecipitation?.value ?? 0);
+  }, 0);
+
+  const conditions = [
+    ...new Set(periods.map((period) => period.shortForecast)),
+  ];
+
+  return {
+    date,
+    minTemp,
+    maxTemp,
+    temperatureUnit: periods[0].temperatureUnit,
+    maxPrecipitation,
+    conditions,
+  };
 }
