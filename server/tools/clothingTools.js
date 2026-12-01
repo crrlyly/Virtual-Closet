@@ -45,7 +45,7 @@ export async function searchClothing(uid, filters = {}) {
   }
 
   if (pattern) {
-    query += " AND patter = ?";
+    query += " AND pattern = ?";
     params.push(pattern);
   }
 

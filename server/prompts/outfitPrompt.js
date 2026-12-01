@@ -22,9 +22,7 @@ export const outfitPrompt = `
     - Only use parameter names defined in the tool schema.
     - Distinguish clothing subcategories from clothing patterns.
     - A rain jacket has category "jacket" and subcategory "rain".
-    - Patterns describe visual designs, such as solid,
-    striped, floral, or graphic.
-
+    - Patterns describe visual designs, such as solid, striped, floral, or graphic.
 
     WEATHER Rules:
     - Use getWeather when the user's outfit request depends
@@ -65,7 +63,7 @@ export const outfitPrompt = `
       or a genuine limitation prevents completion.
 
     SEARCH STRATEGY:
-    - Start with the minimum necessary search filters.
+    - Start with the minimum necessary search filters. This means to start with ONLY category and subcategory. 
     - Do not invent user preferences.
     - Only filter by color, style, pattern, or fit when
       explicitly requested by the user.

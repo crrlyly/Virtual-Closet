@@ -2,7 +2,8 @@ import sharp from "sharp"; //resizes my image
 import { uploadImage } from "../services/imageService.js";
 import db from "../config/db.js";
 import { systemPrompt } from "../prompts/classificationPrompt.js";
-
+import { categories } from "../prompts/classificationPrompt.js";
+import { convertBase64 } from "../test/convertBase64.js";
 
 export async function getClothingInfo(req, res) {
   try {
@@ -27,11 +28,7 @@ export async function getClothingInfo(req, res) {
       });
     }
 
-    const base64Image = image.replace(
-      /^data:image\/(?:png|jpeg|webp);base64,/,
-      "",
-    );
-
+    const base64Image = convertBase64(image);
     const imageBuffer = Buffer.from(base64Image, "base64");
 
     // resize image to optimize
@@ -221,7 +218,6 @@ export async function getClothingInfo(req, res) {
       imageUrl,
       imagePublicId,
     });
-    
   } catch (error) {
     console.error("Clothing classification error:", error);
 

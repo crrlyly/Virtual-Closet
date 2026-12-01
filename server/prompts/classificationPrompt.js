@@ -1,4 +1,4 @@
-const categories = {
+export const categories = {
   shirt: [
     "tank-top",
     "sleeveless",
@@ -83,7 +83,7 @@ Formal, Date night, Travel, Athletic.
 Colors: white, black, red, yellow, pink, purple,
 green, blue, orange, brown, gray, teal.
 
-Patterns: solid, stripes, dots, checkers, plaid,
+Pattern: solid, stripes, dots, checkers, plaid,
 floral, graphic, animal-print, geometric,
 camouflage, abstract, lace, unknown.
 

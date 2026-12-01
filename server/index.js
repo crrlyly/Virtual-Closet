@@ -71,7 +71,7 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/outfits", outfitRoutes);
 
 app.get("/", (req, res) => {
-  res.send("Portfolio API is running!");
+  res.send("Clothing app is running!");
 });
 
 app.listen(PORT, () => {

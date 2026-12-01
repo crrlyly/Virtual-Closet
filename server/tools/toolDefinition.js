@@ -94,7 +94,7 @@ export const tools = [
             },
             description: "Exclude items containing any of these colors.",
           },
-          patterns: {
+          pattern: {
             type: "string",
           },
           fit: {
